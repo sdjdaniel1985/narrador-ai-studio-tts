@@ -37,7 +37,7 @@ function cmpVersao(a, b) {
 
 async function checarAtualizacao(forcar = false) {
   const agora = Date.now();
-  const espera = atualizacao.ok ? 30 * 60 * 1000 : 4 * 60 * 1000;
+  const espera = atualizacao.ok ? 10 * 60 * 1000 : 3 * 60 * 1000;
   if (!forcar && atualizacao.verificadoEm && agora - atualizacao.verificadoEm < espera) return atualizacao;
   try {
     const ctrl = new AbortController(); const t = setTimeout(() => ctrl.abort(), 15000);
@@ -468,7 +468,7 @@ export function criarServidor(porta = Number(process.env.AISTUDIO_PAINEL_PORTA |
     srv.listen(porta, '127.0.0.1', () => {
       // procura atualizacao sozinho: logo apos abrir e de meia em meia hora
       setTimeout(() => { checarAtualizacao(true).catch(() => {}); }, 2500);
-      const timer = setInterval(() => { checarAtualizacao(true).catch(() => {}); }, 30 * 60 * 1000);
+      const timer = setInterval(() => { checarAtualizacao(true).catch(() => {}); }, 10 * 60 * 1000);
       if (timer.unref) timer.unref();
       ok(srv);
     });
