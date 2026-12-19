@@ -1,10 +1,10 @@
 ; Instalador do Narrador (Google AI Studio TTS) - Inno Setup 6
 ; Compilar: "C:\Users\w10\AppData\Local\Programs\Inno Setup 6\ISCC.exe" build\narrador.iss
-; Gera dist\NarradorAIStudio-Setup-0.2.0.exe
+; Gera dist\NarradorAIStudio-Setup-0.2.1.exe
 ; NAO inclui contas Google, perfil do Chrome nem audios gerados (esses ficam em %LOCALAPPDATA%\AIStudioTTS e saida\).
 
 #define AppName "Narrador AI Studio TTS"
-#define AppVersion "0.2.0"
+#define AppVersion "0.2.1"
 #define AppExe "ABRIR.bat"
 
 [Setup]

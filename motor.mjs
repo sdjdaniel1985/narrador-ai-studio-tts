@@ -54,6 +54,15 @@ async function esperarSemDialogo(page) {
   return false;
 }
 
+// O menu "Style" (mat-menu) nao marca aria-hidden no app-root, entao o fechamento dele e conferido pelo proprio menu.
+async function menuEstiloAberto(page) {
+  return page.evaluate(() => {
+    const vis = (el) => !!el && !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    if (vis(document.querySelector('textarea[aria-label="Describe the voice style"]'))) return true;
+    return [...document.querySelectorAll('.cdk-overlay-container .mat-mdc-menu-panel')].some(vis);
+  });
+}
+
 // Volta para a tela inicial do Gemini TTS (cards "Create new dialog") e abre um dialogo novo.
 export async function telaNova(page) {
   definirBase(page.url());
@@ -78,7 +87,9 @@ export async function telaNova(page) {
 // Texto do primeiro campo de fala (o bloco "Speech block text").
 export async function escreverTexto(page, texto) {
   const ta = page.locator('textarea[aria-label="Speech block text"]').first();
-  await ta.click();
+  await ta.waitFor({ state: 'visible', timeout: 15000 });
+  // se sobrou algum menu aberto por cima, fecha antes
+  if (await menuEstiloAberto(page)) { await page.keyboard.press('Escape'); await pausa(350); }
   await ta.fill(texto);
   const valor = await ta.inputValue();
   if (valor !== texto) throw new Error('O texto não ficou exatamente no campo de fala.');
@@ -126,6 +137,7 @@ export async function escolherVoz(page, voz) {
     await fechar.click({ timeout: 5000 }).catch(() => {});
     await pausa(300);
   }
+  if (await dialogoAberto(page)) { await page.keyboard.press('Escape'); await pausa(400); }
   if (!(await esperarSemDialogo(page))) throw new Error('A caixinha de voz não fechou.');
   // confere que o bloco de fala ficou com a voz escolhida
   const rotulo = await page.evaluate(() => {
@@ -152,45 +164,66 @@ export async function aplicarEstilo(page, estilo) {
     await campo.waitFor({ state: 'visible', timeout: 10000 });
   }
   await campo.fill(texto);
-  await page.waitForTimeout(350);
-  await page.mouse.click(560, 560);
-  await pausa(400);
-  if (await dialogoAberto(page)) { await page.mouse.click(300, 600); await pausa(300); }
-  if (!(await esperarSemDialogo(page))) throw new Error('A caixinha de estilo não fechou.');
+  await page.waitForTimeout(450);
+  // Fecha o menu de estilo: Escape fecha o mat-menu na hora (o clique fora e' instavel);
+  // se ainda estiver aberto, clica no proprio chip (alterna) e, por ultimo, fora.
+  await page.keyboard.press('Escape');
+  await pausa(350);
+  if (await menuEstiloAberto(page)) {
+    const chipBtn = page.locator('button[aria-label="Style"], button[aria-label="Estilo"]').first();
+    await chipBtn.click({ timeout: 3000 }).catch(() => {});
+    await pausa(350);
+  }
+  for (let i = 0; i < 8 && (await menuEstiloAberto(page)); i++) {
+    await page.mouse.click(330, 600);
+    await pausa(300);
+  }
+  if (await menuEstiloAberto(page)) throw new Error('A caixinha de estilo não fechou.');
   const chip = await page.evaluate(() => {
-    const b = [...document.querySelectorAll('button')].find((x) => /^Style\b/.test((x.innerText || '').replace(/\s+/g, ' ').trim()));
-    return b ? (b.innerText || '').replace(/\s+/g, ' ').trim() : '';
+    const b = [...document.querySelectorAll('button')].find((x) => /^(Style|Estilo)\b/.test(x.getAttribute('aria-label') || '')
+      || /^(Style|Estilo)\b/.test((x.innerText || '').replace(/\s+/g, ' ').trim()));
+    return b ? (b.innerText || '').replace(/\s+/g, ' ').trim().replace(/\s*arrow_drop_down\s*$/i, '') : '';
   });
   return chip;
 }
 
 // Clica em Run e espera o audio (elemento <audio> com src data:audio/wav;base64...).
+// O AI Studio preenche o <audio> em pedacos: o audio so esta completo quando o botao "Stop"
+// sumiu E a duracao ficou parada por alguns segundos (antes disso o valor ainda e parcial).
 export async function clicarRun(page, { timeoutMs = 240000, aoProgresso } = {}) {
   const run = page.locator('button.ctrl-enter-submits').first();
   await run.waitFor({ state: 'visible', timeout: 15000 });
+  const srcAntes = await page.evaluate(() => { const a = document.querySelector('audio'); return a ? a.src : ''; }).catch(() => '');
   await run.click();
   const inicio = Date.now();
   let avisouErro = null;
+  let ultimaDur = -1, estavelDesde = 0;
   for (;;) {
-    const estado = await page.evaluate(() => {
+    const estado = await page.evaluate((srcAntes) => {
       const a = document.querySelector('audio');
       const s = a ? (a.getAttribute('src') || '') : '';
-      const pronto = !!(a && s.startsWith('data:audio') && s.length > 4000 && a.readyState >= 1 && a.duration > 0.1);
+      const dur = a ? (Number(a.duration) || 0) : 0;
+      const srcOk = !!a && s.startsWith('data:audio') && s.length > 4000 && s !== srcAntes && a.readyState >= 1 && dur > 0.05;
       const txt = document.body.innerText;
       const erro = [...document.querySelectorAll('mat-snack-bar-container, .mat-mdc-snack-bar-label, [class*="error"], [role="alert"]')]
         .map((e) => (e.innerText || '').trim()).filter(Boolean).join(' | ').slice(0, 300);
-      const rodando = [...document.querySelectorAll('button')].some((b) => /^(Stop|Cancel|Cancelar|Parar)\b/i.test((b.innerText || '').trim())) ||
+      const botoes = [...document.querySelectorAll('button')].filter((b) => b.offsetParent)
+        .map((b) => (b.innerText || '').replace(/\s+/g, ' ').trim());
+      const rodando = botoes.some((t) => /progress_activity|^(Stop|Cancel|Cancelar|Parar)\b/i.test(t)) ||
         /Stop\b|Running|Gerando|Generating/i.test(txt.slice(-400));
-      return { pronto, erro, rodando };
-    }).catch(() => ({ pronto: false, erro: '', rodando: true }));
-    if (estado.pronto) break;
+      return { srcOk, dur, erro, rodando };
+    }, srcAntes).catch(() => ({ srcOk: false, dur: 0, erro: '', rodando: true }));
     if (estado.erro && !estado.rodando) { avisouErro = estado.erro; break; }
+    if (estado.srcOk && !estado.rodando) {
+      if (estado.dur !== ultimaDur) { ultimaDur = estado.dur; estavelDesde = Date.now(); }
+      else if (Date.now() - estavelDesde >= 3500) break; // duracao parada ha 3,5 s: audio completo
+    } else { ultimaDur = -1; estavelDesde = 0; }
     if (Date.now() - inicio > timeoutMs) {
       const t = await page.evaluate(() => document.body.innerText.replace(/\s+/g, ' ').slice(-500)).catch(() => '');
       throw new Error('O AI Studio não devolveu o áudio a tempo. Tela: ' + t);
     }
     if (aoProgresso) aoProgresso(Math.round((Date.now() - inicio) / 1000));
-    await pausa(700);
+    await pausa(500);
   }
   if (avisouErro) {
     const err = new Error('O AI Studio recusou a geração: ' + avisouErro);
