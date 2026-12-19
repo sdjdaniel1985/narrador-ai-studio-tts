@@ -1,0 +1,51 @@
+NARRADOR AI — STUDIO TTS (vozes do Gemini TTS / Google AI Studio)
+==================================================================
+
+O que e: gera narracoes com as vozes do Gemini TTS do Google AI Studio, sozinho.
+Voce cola o roteiro, escolhe a voz e o programa abre o Chrome (ja logado na sua conta),
+escolhe a voz, clica em Run, pega o audio, divide o roteiro em partes e junta tudo no fim.
+
+COMO COMECAR
+------------
+1) Abra pelo atalho "Narrador AI Studio TTS" (ou pelo ABRIR.bat desta pasta).
+   Abre o painel no Chrome e uma janela do Chrome so do programa.
+
+2) Primeira vez: va na aba CONEXOES -> "+ Adicionar conta Google".
+   - Entre com a sua conta Google na janela do Chrome que abrir (a senha e digitada la, nao no painel).
+   - Se o AI Studio mostrar os TERMOS DE USO (primeira vez da conta), ACEITE os termos e siga
+     ate abrir a tela principal de gerar vozes ("Text to speech", com os cards "Create new dialog").
+   - Pare nessa tela e volte para o painel: a conta entra sozinha na lista.
+   - Pode adicionar varias contas. Quando uma bate no limite diario do AI Studio, o programa
+     anota ate quando ela libera e passa sozinho para a proxima conta, repetindo a parte que faltou.
+
+3) Aba GERAR NARRACAO:
+   - Cole o roteiro (ou importe um .txt).
+   - Escolha a VOZ (clique no ▶ para ouvir a amostra; aba "Vozes" tem o catalogo com todas).
+   - Opcional: ESTILO da voz (Sussurro, Amigavel, Narracao, Propaganda, Podcast ou texto) e
+     EXPRESSOES (tags como suspiro <sigh>, risada <laugh>, pausa curta <short pause>...).
+   - Ajuste "letras por parte" se quiser (padrao 1500) e clique em "Gerar narracao".
+   - No fim, baixe o WAV/MP3 ou abra a pasta: saida\<data>_<nome>\
+
+4) CONEXAO COM UMA IA (Codex, Claude Code...):
+   Aba CONEXOES -> "Conectar uma IA": copie a instrucao e cole na sua IA com acesso ao terminal.
+   Ela mesma gera o audio:  node "<pasta>\gerar.mjs" --texto roteiro.txt --voz Bodi --nome aula01
+
+PASTAS E DADOS
+--------------
+- saida\                 audios gerados (partes + final .wav/.mp3)
+- vozes\                 amostras curtas de cada voz (catalogo.json + .wav/.mp3)
+- %LOCALAPPDATA%\AIStudioTTS\   conta do Google (login no Chrome) e limites: NAO e apagado ao atualizar
+- O Chrome da ferramenta usa um perfil proprio (separado do seu Chrome normal).
+
+ATUALIZACOES
+------------
+No canto da tela principal tem o botao "Procurar atualizacao". Ele consulta o GitHub sozinho
+(GitHub Releases deste programa) e, quando existir uma versao mais nova, o botao fica piscando
+"Nova atualizacao vX.Y.Z". Clique nele para baixar o instalador (vai para Downloads) e clique
+de novo para abrir o instalador. O instalador atualiza por cima e mantem seus audios, contas e amostras.
+
+OBSERVACOES
+-----------
+- O limite diario e do Google AI Studio, por conta. O programa avisa no log ("Limite diario ... libera as HH:MM").
+- Se atualizar o programa por cima, seus audios, contas e amostras ficam como estao.
+- Para desinstalar: Configuracoes do Windows > Aplicativos, ou o atalho "Desinstalar" no menu Iniciar.

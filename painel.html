@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/png" href="/assets/icone.png">
+<title>Narrador AI — Studio TTS</title>
+<style>
+  :root { --bg:#0a0c12; --card:rgba(20,24,35,.82); --card2:#111623; --linha:#232a3a; --txt:#e8ecf5; --mut:#8592a8;
+          --ok:#38d39f; --ac:#8b7cff; --ac2:#3b82f6; --ac3:#22d3ee; --er:#ff6b7a; --av:#f5b544;
+          --grad: linear-gradient(135deg,#a855f7 0%,#8b5cf6 30%,#3b82f6 70%,#06b6d4 100%); }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100vh; color:var(--txt); font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
+         background:
+           radial-gradient(900px 520px at 8% -12%, rgba(139,92,246,.20), transparent 62%),
+           radial-gradient(900px 520px at 100% -5%, rgba(59,130,246,.16), transparent 60%),
+           radial-gradient(700px 400px at 50% 110%, rgba(6,182,212,.08), transparent 60%),
+           var(--bg);
+         background-attachment: fixed; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 22px 20px 70px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-bottom: 14px; flex-wrap:wrap; }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .brand img { width:46px; height:46px; filter: drop-shadow(0 4px 14px rgba(124,92,255,.45)); }
+  h1 { font-size: 21px; margin:0; font-weight: 700; letter-spacing:-.01em; display:flex; align-items:baseline; gap:6px; }
+  h1 .ai { background: var(--grad); -webkit-background-clip: text; background-clip:text; color: transparent; }
+  h1 .tagline { font-size: 11px; font-weight:600; letter-spacing:.14em; text-transform: uppercase; color:var(--mut); margin-left:4px; }
+  header .sub { color:var(--mut); font-size: 12.5px; margin-top: 3px; }
+  .upd { background:#151b28; color:var(--txt); border:1px solid var(--linha); padding: 9px 15px; border-radius: 99px;
+         font-size: 13px; font-weight:600; cursor:pointer; transition: all .2s; white-space: nowrap; }
+  .upd:hover:not(:disabled) { border-color: var(--ac); }
+  .upd.ok { color: var(--ok); border-color: rgba(56,211,159,.35); cursor: default; }
+  .upd.nova { background: var(--grad); color:#fff; border:0; animation: pulsa 1.6s infinite; }
+  .upd.instalar { background: var(--ok); color:#04130d; border:0; animation: pulsa-ok 1.6s infinite; }
+  @keyframes pulsa { 0% { box-shadow: 0 0 0 0 rgba(139,92,246,.6);} 70% { box-shadow: 0 0 0 11px rgba(139,92,246,0);} 100% { box-shadow: 0 0 0 0 rgba(139,92,246,0);} }
+  @keyframes pulsa-ok { 0% { box-shadow: 0 0 0 0 rgba(56,211,159,.6);} 70% { box-shadow: 0 0 0 11px rgba(56,211,159,0);} 100% { box-shadow: 0 0 0 0 rgba(56,211,159,0);} }
+  nav.tabs { display:inline-flex; gap:4px; background: rgba(15,20,32,.8); border:1px solid var(--linha); border-radius: 13px;
+             padding: 4px; margin: 2px 0 16px; flex-wrap: wrap; }
+  nav.tabs button { background:transparent; color:var(--mut); border:0; border-radius: 9px;
+                    padding: 8px 15px; font: inherit; font-weight:600; cursor:pointer; transition: all .15s; }
+  nav.tabs button:hover { color:var(--txt); }
+  nav.tabs button.ativa { color:#fff; background: linear-gradient(135deg,#7c5cff,#3b82f6); box-shadow: 0 4px 14px rgba(80,90,255,.35); }
+  .tab { display:none; }
+  .tab.ativa { display:block; animation: surge .18s ease-out; }
+  @keyframes surge { from { opacity:0; transform: translateY(3px);} to { opacity:1; transform:none; } }
+  .card { background:var(--card); border:1px solid var(--linha); border-radius: 16px; padding: 18px;
+          box-shadow: 0 12px 34px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.03); backdrop-filter: blur(8px); }
+  .card + .card { margin-top: 14px; }
+  .grid { display:grid; grid-template-columns: 1fr 330px; gap: 14px; align-items:start; }
+  @media (max-width: 880px) { .grid { grid-template-columns: 1fr; } }
+  label { display:block; font-size:12.5px; color:var(--mut); margin: 0 0 5px; }
+  textarea, input, select { width:100%; background:#0d121c; color:var(--txt); border:1px solid var(--linha);
+    border-radius: 10px; padding: 10px 11px; font: inherit; outline:none; transition: border-color .15s, box-shadow .15s; }
+  textarea:focus, input:focus { border-color: var(--ac); box-shadow: 0 0 0 3px rgba(139,124,255,.18); }
+  textarea { resize: vertical; line-height: 1.5; }
+  #texto { min-height: 300px; }
+  .row { margin-bottom: 12px; }
+  .row2 { display:grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hint { color:var(--mut); font-size: 12px; margin-top: 4px; }
+  .cont { color:var(--mut); font-size: 12px; text-align:right; margin-top: 4px; }
+  .btns { display:flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  button { border:0; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight:600; cursor:pointer;
+           transition: filter .15s, transform .05s, border-color .15s; }
+  button:disabled { opacity:.45; cursor: default; }
+  .b1 { background: linear-gradient(135deg,#7c5cff,#3b82f6); color:#fff; box-shadow: 0 6px 18px rgba(80,90,255,.35); }
+  .b2 { background: transparent; color:var(--txt); border:1px solid var(--linha); }
+  .b3 { background: #1c2638; color: var(--txt); border:1px solid #2b3750; }
+  .b1:hover:not(:disabled) { filter: brightness(1.08); }
+  .b1:active:not(:disabled) { transform: translateY(1px); }
+  .mini-btn { padding: 5px 10px; font-size: 12px; border-radius: 8px; background: transparent; color:var(--mut); border:1px solid var(--linha); }
+  .mini-btn:hover { color:var(--txt); border-color: var(--ac); }
+  .barra { height: 8px; background: var(--card2); border-radius: 99px; overflow:hidden; margin: 10px 0 8px; }
+  .barra i { display:block; height:100%; width:0%; background: linear-gradient(90deg,var(--ac),var(--ac2),var(--ac3)); transition: width .4s; }
+  .status { display:flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .fase { font-weight: 600; }
+  .fase.pronto { color: var(--ok); } .fase.erro { color: var(--er); } .fase.gerando, .fase.juntando, .fase.preparando { color: var(--av); }
+  #log { margin: 10px 0 0; max-height: 200px; overflow:auto; background:#070a10; border:1px solid var(--linha);
+    border-radius:12px; padding: 10px 12px; font: 12.5px/1.5 Consolas, monospace; color:#aebacb; white-space: pre-wrap; }
+  .res { display:none; margin-top: 12px; gap: 10px; align-items:center; flex-wrap: wrap; }
+  .res .bmp3 { background: linear-gradient(135deg,#22d3ee,#3b82f6); color:#fff; }
+  #salvoMsg { color: var(--ok); word-break: break-all; }
+  code { background: var(--card2); padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
+
+  /* seletor de voz */
+  .combo { position: relative; }
+  .voz-linha { display:flex; gap: 6px; align-items:stretch; }
+  .play { width: 34px; flex: none; display:grid; place-items:center; background:#1c2638; color:var(--txt);
+          border-radius: 10px; padding: 0; font-size: 13px; border:1px solid #2b3750; }
+  .play:hover { filter: brightness(1.15); }
+  .play.tocando { background: var(--ac); color:#0b1020; }
+  .play:disabled { opacity:.35; }
+  .combo-btn { flex: 1; text-align:left; display:flex; gap:8px; align-items:baseline; background:var(--card2);
+               color:var(--txt); border:1px solid var(--linha); border-radius:8px; padding: 8px 10px; font-weight:600; }
+  .combo-btn .mut { color:var(--mut); font-weight:400; font-size: 12px; overflow:hidden; text-overflow:ellipsis; white-space: nowrap; }
+  .combo-btn .seta { color:var(--mut); font-weight:400; margin-left:auto; }
+  .combo-pop { position:absolute; z-index:20; left:0; right:0; top: calc(100% + 4px); background:#0f1420;
+               border:1px solid var(--linha); border-radius:12px; padding:8px; box-shadow: 0 14px 34px #000a; }
+  .combo-pop.oculto { display:none; }
+  .voz-lista { max-height: 230px; overflow:auto; margin-top: 6px; }
+  .voz-item { display:flex; align-items:center; gap:8px; padding: 4px 2px; border-radius:7px; cursor:pointer; }
+  .voz-item:hover { background:#1b2430; }
+  .voz-item.sel { background: linear-gradient(135deg,rgba(124,92,255,.35),rgba(59,130,246,.30)); }
+  .voz-item .nome { font-weight:600; }
+  .voz-item .desc { color:var(--mut); font-size:12px; }
+  .voz-item .play { width: 28px; height: 28px; font-size: 11px; }
+
+  /* chips (estilo e expressoes) */
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { background:#1b2430; color:var(--txt); border:1px solid var(--linha); border-radius: 99px; padding: 5px 11px;
+          font-size: 12.5px; font-weight:600; cursor:pointer; display:inline-flex; gap:6px; align-items:baseline; }
+  .chip:hover { border-color: var(--ac); }
+  .chip.sel { border-color: var(--ac); background:#20304a; }
+  .chip small { color:var(--mut); font-weight:400; font-size:11px; font-family: Consolas, monospace; }
+  .tag-grupo { margin-top: 10px; }
+  .tag-grupo .tg-tit { color:var(--mut); font-size: 11.5px; text-transform: uppercase; letter-spacing:.04em; margin: 8px 0 5px; }
+  #exprWrap.oculto { display:none; }
+
+  /* vozes tab */
+  .vozes-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-top: 12px; }
+  .voz-card { background:var(--card); border:1px solid var(--linha); border-radius:10px; padding: 10px 12px; display:flex; gap:10px; align-items:center; }
+  .voz-card .info { flex:1; min-width:0; }
+  .voz-card .nm { font-weight:600; }
+  .voz-card .ds { color:var(--mut); font-size: 12px; }
+  .voz-card button.usar { padding: 5px 10px; font-size: 12px; }
+  .voz-card.sel { border-color: var(--ac); }
+
+  /* conta */
+  .conta { display:flex; gap: 12px; align-items:center; flex-wrap: wrap; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--mut); flex:none; }
+  .dot.ok { background: var(--ok); box-shadow: 0 0 8px #3fb95088; }
+  .dot.av { background: var(--av); }
+  .dot.er { background: var(--er); }
+  .conta-item { display:flex; gap:10px; align-items:center; flex-wrap:wrap; background:var(--card2); border:1px solid var(--linha);
+                border-radius: 9px; padding: 8px 10px; }
+  .conta-item .em { font-weight:600; }
+  .conta-item .st { font-size: 12.5px; }
+  .conta-item .st.livre { color: var(--ok); }
+  .conta-item .st.limite { color: var(--av); }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 99px; background:#20304a; color:var(--txt); }
+  .passos { margin-top: 12px; background:#1b2430; border:1px solid var(--linha); border-radius:10px; padding: 10px 14px; font-size: 13.5px; }
+  .passos ol { margin: 6px 0 6px 18px; padding: 0; }
+  .passos li { margin: 4px 0; }
+  .passos b { color: var(--txt); }
+  .passos .hint { margin-top: 4px; }
+  #promptIA { min-height: 340px; font: 12.5px/1.5 Consolas, monospace; }
+  .linha-acao { display:flex; gap:10px; align-items:center; margin-top: 10px; flex-wrap: wrap; }
+  .kv { display:grid; grid-template-columns: 110px 1fr; gap: 6px 10px; font-size: 13px; }
+  .kv span:nth-child(odd) { color: var(--mut); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <img src="/assets/icone.png" alt="Narrador AI">
+      <div>
+        <h1>Narrador <span class="ai">AI</span> <span class="tagline">Studio TTS</span></h1>
+        <div class="sub">Vozes do Gemini TTS no Google AI Studio · gera em partes e junta o áudio no fim</div>
+      </div>
+    </div>
+    <button class="upd" id="btnAtualizacao" title="Procurar atualização no GitHub">⟳ Procurar atualização</button>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button data-tab="gerar" class="ativa">Gerar narração</button>
+    <button data-tab="vozes">Vozes</button>
+    <button data-tab="conexoes">Conexões</button>
+    <button data-tab="config">Configurações</button>
+  </nav>
+
+  <!-- ============================ ABA GERAR ============================ -->
+  <section class="tab ativa" id="tab-gerar">
+    <div class="grid">
+      <div class="card">
+        <div class="row">
+          <label for="texto">Roteiro (cole aqui o texto inteiro da narração)</label>
+          <textarea id="texto" placeholder="Cole aqui o roteiro. O programa divide em partes nos fins de frase/parágrafo e gera uma por vez."></textarea>
+          <div class="linha-acao">
+            <input type="file" id="arquivo" accept=".txt,text/plain" style="width:auto; font-size:12px; padding:5px;">
+            <span class="hint" style="margin:0">ou importe um .txt</span>
+          </div>
+          <div class="cont"><span id="cont">0</span> caracteres · <span id="contPartes">—</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="row">
+          <label>Voz</label>
+          <div class="combo" id="vozCombo">
+            <div class="voz-linha">
+              <button class="play" id="vozPlay" title="Ouvir a amostra desta voz">▶</button>
+              <button class="combo-btn" id="vozBtn"><span id="vozNome">—</span><span class="mut" id="vozDesc"></span><span class="seta">▾</span></button>
+            </div>
+            <div class="combo-pop oculto" id="vozPop">
+              <input id="vozFiltro" placeholder="Filtrar vozes…" autocomplete="off">
+              <div class="voz-lista" id="vozLista"></div>
+              <div class="hint">Outra voz? Digite o nome exato da biblioteca do AI Studio:</div>
+              <input id="vozOutra" placeholder="ex.: Zephyr" autocomplete="off" style="margin-top:4px">
+            </div>
+          </div>
+        </div>
+
+        <div class="row">
+          <label for="estilo">Estilo da voz (opcional — vai em inglês para o AI Studio)</label>
+          <div class="chips" id="estiloChips"></div>
+          <input id="estilo" placeholder="ou descreva em inglês: tom, humor, ritmo…" style="margin-top:6px" autocomplete="off">
+        </div>
+
+        <div class="row">
+          <div style="display:flex; align-items:center; justify-content:space-between;">
+            <label style="margin:0">Expressões (tags)</label>
+            <div>
+              <button class="mini-btn" id="btnLimparTags" title="Remove todas as tags &lt;...&gt; do roteiro">Tirar do texto</button>
+              <button class="mini-btn" id="btnExpr">▾</button>
+            </div>
+          </div>
+          <div id="exprWrap" class="oculto">
+            <div class="hint">Clique para inserir no ponto do cursor do roteiro. O botão mostra em português; o texto recebe a tag em inglês, como no AI Studio.</div>
+            <div id="exprLista"></div>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div class="row">
+            <label for="chars">Letras por parte</label>
+            <input id="chars" type="number" min="200" max="4000" step="100" value="1500">
+          </div>
+          <div class="row">
+            <label for="nome">Nome do arquivo</label>
+            <input id="nome" placeholder="narracao" value="narracao">
+          </div>
+        </div>
+
+        <div class="btns">
+          <button class="b1" id="gerar">Gerar narração</button>
+          <button class="b2" id="parar" disabled>Parar</button>
+        </div>
+        <div class="hint" id="msg" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="status">
+        <div class="fase" id="fase">Parado</div>
+        <div class="hint" id="tempo"></div>
+      </div>
+      <div class="barra"><i id="barra"></i></div>
+      <div class="res" id="res">
+        <button class="b1" id="btnSalvarWav">Salvar WAV</button>
+        <button class="bmp3" id="btnSalvarMp3">Salvar MP3</button>
+        <button class="b3" id="abrirPasta">Abrir pasta</button>
+        <span class="hint" id="salvoMsg" style="margin:0"></span>
+      </div>
+      <pre id="log"></pre>
+    </div>
+  </section>
+
+  <!-- ============================ ABA VOZES ============================ -->
+  <section class="tab" id="tab-vozes">
+    <div class="card">
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <div style="flex:1; min-width:200px;">
+          <h3 style="margin:0 0 4px; font-size:16px;">Vozes da biblioteca do AI Studio</h3>
+          <div class="hint" id="vozesResumo" style="margin:0">Carregando…</div>
+        </div>
+        <input id="vozesFiltro" placeholder="Filtrar por nome ou descrição…" style="width:260px" autocomplete="off">
+      </div>
+      <div class="vozes-grid" id="vozesGrid"></div>
+      <div class="hint" style="margin-top:12px">▶ toca a amostra curta (pasta <code>vozes\</code>). Amostras que ainda não foram geradas aparecem sem play — rode <code>node gerar_amostras.mjs</code> (cada uma usa 1 geração do AI Studio).</div>
+    </div>
+  </section>
+
+  <!-- ============================ ABA CONEXÕES ============================ -->
+  <section class="tab" id="tab-conexoes">
+    <div class="card">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+        <h3 style="margin:0; font-size:16px;">Contas Google (AI Studio)</h3>
+        <button class="b1" id="btnAdicionarConta">+ Adicionar conta Google</button>
+      </div>
+      <div class="conta" style="margin-top:10px;">
+        <span class="dot" id="contaDot"></span>
+        <div style="flex:1; min-width:200px;">
+          <b id="contaTit">Verificando…</b>
+          <div class="hint" id="contaSub" style="margin:2px 0 0"></div>
+        </div>
+      </div>
+      <div class="passos">
+        <b>Conta nova — faça assim (passo a passo):</b>
+        <ol>
+          <li>Clique em <b>“+ Adicionar conta Google”</b> — abre a tela de login do Google no Chrome da ferramenta.</li>
+          <li>Entre com a conta nova: <b>e-mail e senha você digita na janela do Chrome</b>, não aqui.</li>
+          <li><b>Na primeira vez da conta</b>, o Google AI Studio mostra os <b>termos de uso</b>: <b>aceite os termos</b> (marque o que ele pedir) e siga clicando em continuar / começar até abrir a <b>tela principal de gerar vozes</b> — a tela “Text to speech”, com os cards <b>Create new dialog</b>, o campo de fala e o botão <b>Run</b>.</li>
+          <li><b>Pare nessa tela principal</b> (deixe o Chrome parado nela) e volte para este painel: a conta entra sozinha na lista em alguns segundos.</li>
+        </ol>
+        <div class="hint">Só fazer o login não basta: sem aceitar os termos (ou parando em outra tela) o programa não reconhece a conta nova. Em dúvida se é a tela certa: a principal mostra “Text to speech”, “Speaker 1”, “Create new dialog” e “Run”.</div>
+      </div>
+      <div id="contasLista" style="margin-top:12px; display:flex; flex-direction:column; gap:8px;"></div>
+      <div class="hint" style="margin-top:10px">O limite diário do AI Studio é por conta. Quando a conta em uso bate no limite, o programa anota o horário em que ela libera (na própria conta, na lista abaixo) e passa sozinho para a próxima conta disponível, repetindo a parte que faltou. "Adicionar conta Google" abre o Chrome da ferramenta na tela do Google: entre com a outra conta por lá — o e-mail e a senha são digitados por você, na janela do Chrome. O login fica salvo no perfil da ferramenta.</div>
+      <div class="hint" id="contasMsg" style="margin-top:6px"></div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 4px; font-size:16px;">Conectar uma IA (Codex, Claude Code, Hermes…)</h3>
+      <div class="hint" style="margin:0 0 8px">Copie a instrução abaixo e cole como primeira mensagem na sua IA com acesso ao terminal deste PC. A partir daí ela mesma gera os áudios: manda o roteiro em .txt, espera e recebe o WAV/MP3 pronto — sem você mexer no painel.</div>
+      <textarea id="promptIA" readonly spellcheck="false"></textarea>
+      <div class="linha-acao">
+        <button class="b1" id="btnCopiarPrompt">Copiar instrução</button>
+        <span class="hint" id="copiouMsg" style="margin:0"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 6px; font-size:16px;">API local (avançado)</h3>
+      <div class="hint" style="margin:0">O painel também responde em <code>http://127.0.0.1:<span id="apiPorta">9556</span></code>:
+      <code>POST /api/gerar</code> {texto, voz, estilo, chars, nome} · <code>GET /api/estado</code> · <code>GET /api/arquivo?tipo=wav|mp3</code> · <code>GET /api/vozes</code> · <code>GET /api/conta</code> · <code>POST /api/conta/conectar</code>.</div>
+    </div>
+  </section>
+
+  <!-- ============================ ABA CONFIGURAÇÕES ============================ -->
+  <section class="tab" id="tab-config">
+    <div class="card">
+      <h3 style="margin:0 0 10px; font-size:16px;">Aplicativo</h3>
+      <div class="kv">
+        <span>Versão</span><code id="infoVersao">…</code>
+        <span>Pasta do app</span><code id="infoRaiz">…</code>
+        <span>Pasta de saída</span><code id="infoSaida">…</code>
+        <span>Chrome (perfil)</span><code id="infoPerfil">…</code>
+        <span>Portas</span><code id="infoPortas">…</code>
+        <span>Atualizações</span><code id="infoRepo">…</code>
+      </div>
+      <div class="linha-acao">
+        <button class="b3" id="btnAbrirSaida">Abrir pasta de saída</button>
+        <button class="b2" id="btnSair">Sair do aplicativo</button>
+        <span class="hint" id="configMsg" style="margin:0"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 6px; font-size:16px;">Amostras de voz</h3>
+      <div class="hint" id="amostrasResumo" style="margin:0">…</div>
+    </div>
+
+    <div class="card">
+      <h3 style="margin:0 0 6px; font-size:16px;">Chrome da ferramenta</h3>
+      <div class="hint" style="margin:0">O app usa um Chrome só dele (perfil em <code>%LOCALAPPDATA%\AIStudioTTS\Chrome</code>), separado do seu Chrome normal, logado na sua conta Google. Ele é aberto sozinho quando você usa o <code>ABRIR.bat</code> e pode ficar aberto entre uma geração e outra.</div>
+    </div>
+  </section>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+/* ----------------------------- abas ----------------------------- */
+$('tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-tab]'); if (!b) return;
+  for (const x of $('tabs').querySelectorAll('button')) x.classList.toggle('ativa', x === b);
+  for (const s of document.querySelectorAll('.tab')) s.classList.toggle('ativa', s.id === 'tab-' + b.dataset.tab);
+  if (b.dataset.tab === 'vozes') carregarVozes();
+  if (b.dataset.tab === 'conexoes') { carregarContas(); montarPrompt(); }
+});
+
+/* ----------------------------- voz: catalogo ----------------------------- */
+const DESC_PT = {
+  'Quiet and intimate.':'Baixa e íntima', 'Warm and approachable.':'Calorosa e acessível', 'Gentle and relaxed.':'Delicada e relaxada',
+  'Direct and helpful.':'Direta e prestativa', 'Cool and confident.':'Fria e confiante', 'Confident and clear.':'Confiante e clara',
+  'Energetic and colorful.':'Enérgica e vibrante', 'Crisp and eager.':'Nítida e animada', 'Clear and friendly.':'Clara e amigável',
+  'Deep and velvety.':'Grave e aveludada', 'Light and precise.':'Leve e precisa', 'Calm and comforting.':'Calma e acolhedora',
+  'Warm and engaging.':'Calorosa e envolvente', 'Direct and professional.':'Direta e profissional', 'Warm and empathetic.':'Calorosa e empática',
+  'Warm and conversational.':'Calorosa e coloquial', 'Poised and professional.':'Elegante e profissional', 'Resonant and soothing.':'Ressonante e relaxante'
+};
+const TOM_PT = { 'Low pitch':'Tom grave', 'Very high pitch':'Tom muito agudo', 'Medium-low pitch':'Tom médio-grave',
+  'Medium pitch':'Tom médio', 'Medium-high pitch':'Tom médio-agudo', 'Deep pitch':'Tom bem grave' };
+const ptDesc = (v) => DESC_PT[v.descricao] || v.descricao || '';
+const ptTom = (v) => TOM_PT[v.tom] || v.tom || '';
+
+let VOZES = [];
+let vozAtual = localStorage.getItem('narr_voz') || 'Bodi';
+function dadosVoz(nome) { return VOZES.find((v) => v.nome === nome) || null; }
+function urlAmostra(v) { return v ? (v.amostraMp3 || v.amostraWav || null) : null; }
+
+/* ----------------------------- audio das amostras ----------------------------- */
+const audio = new Audio();
+let tocandoBtn = null;
+function pararAudio() { try { audio.pause(); } catch {} if (tocandoBtn) { tocandoBtn.classList.remove('tocando'); tocandoBtn.textContent = '▶'; tocandoBtn = null; } }
+function tocarAmostra(v, btn) {
+  const url = urlAmostra(v);
+  if (!url) return;
+  if (tocandoBtn === btn) { pararAudio(); return; }
+  pararAudio();
+  audio.src = url; tocandoBtn = btn; btn.classList.add('tocando'); btn.textContent = '■';
+  audio.play().catch(() => { pararAudio(); });
+}
+audio.addEventListener('ended', pararAudio);
+audio.addEventListener('error', pararAudio);
+
+function selecionarVoz(nome) {
+  vozAtual = nome; localStorage.setItem('narr_voz', nome);
+  const v = dadosVoz(nome);
+  $('vozNome').textContent = nome;
+  $('vozDesc').textContent = v ? (ptDesc(v) + (v.tom ? ' · ' + ptTom(v) : '')) : 'voz personalizada';
+  $('vozPlay').disabled = !urlAmostra(v);
+  $('vozOutra').value = v ? '' : nome;
+  $('vozOutra').value = v ? '' : nome;
+  document.querySelectorAll('#vozLista .voz-item').forEach((el) => el.classList.toggle('sel', el.dataset.nome === nome));
+  document.querySelectorAll('#vozesGrid .voz-card').forEach((el) => el.classList.toggle('sel', el.dataset.nome === nome));
+  renderVozesGrid();
+  atualizarContador();
+}
+function montarVozLista(filtro = '') {
+  const f = filtro.trim().toLowerCase();
+  const lista = VOZES.filter((v) => !f || (v.nome + ' ' + (ptDesc(v)) + ' ' + (ptTom(v))).toLowerCase().includes(f));
+  $('vozLista').innerHTML = '';
+  for (const v of lista) {
+    const item = document.createElement('div'); item.className = 'voz-item' + (v.nome === vozAtual ? ' sel' : ''); item.dataset.nome = v.nome;
+    const play = document.createElement('button'); play.className = 'play'; play.textContent = '▶'; play.title = urlAmostra(v) ? 'Ouvir amostra' : 'Sem amostra ainda';
+    play.disabled = !urlAmostra(v);
+    play.addEventListener('click', (ev) => { ev.stopPropagation(); tocarAmostra(v, play); });
+    const nome = document.createElement('div'); nome.innerHTML = '<span class="nome">' + v.nome + '</span> <span class="desc">' + ptDesc(v) + (v.tom ? ' · ' + ptTom(v) : '') + '</span>';
+    item.append(play, nome);
+    item.addEventListener('click', () => { selecionarVoz(v.nome); fecharPopVoz(); });
+    $('vozLista').appendChild(item);
+  }
+}
+function abrirPopVoz() { $('vozPop').classList.remove('oculto'); $('vozFiltro').value = ''; montarVozLista(''); $('vozFiltro').focus(); }
+function fecharPopVoz() { $('vozPop').classList.add('oculto'); }
+$('vozBtn').addEventListener('click', (e) => { e.stopPropagation(); $('vozPop').classList.contains('oculto') ? abrirPopVoz() : fecharPopVoz(); });
+$('vozFiltro').addEventListener('input', () => montarVozLista($('vozFiltro').value));
+$('vozOutra').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const n = $('vozOutra').value.trim(); if (n) { selecionarVoz(n); fecharPopVoz(); } } });
+$('vozPlay').addEventListener('click', () => { const v = dadosVoz(vozAtual); if (v) tocarAmostra(v, $('vozPlay')); });
+document.addEventListener('click', (e) => { if (!e.target.closest('#vozCombo')) fecharPopVoz(); });
+
+async function carregarVozes() {
+  try {
+    const r = await fetch('/api/vozes', { cache: 'no-store' });
+    const j = await r.json();
+    if (j.ok && Array.isArray(j.vozes)) VOZES = j.vozes;
+  } catch { /* mantem o que tem */ }
+  montarVozLista();
+  selecionarVoz(vozAtual);
+  const comAmostra = VOZES.filter((v) => urlAmostra(v)).length;
+  $('vozesResumo').textContent = VOZES.length + ' vozes na biblioteca · ' + comAmostra + ' com amostra para ouvir';
+  $('amostrasResumo').textContent = comAmostra + ' de ' + VOZES.length + ' vozes têm amostra em vozes\\. Para gerar as que faltam: node gerar_amostras.mjs (ou node gerar_amostras.mjs --forcar para refazer todas).';
+}
+function renderVozesGrid() {
+  const f = ($('vozesFiltro').value || '').trim().toLowerCase();
+  const grid = $('vozesGrid');
+  grid.innerHTML = '';
+  for (const v of VOZES) {
+    if (f && !(v.nome + ' ' + ptDesc(v) + ' ' + ptTom(v)).toLowerCase().includes(f)) continue;
+    const card = document.createElement('div'); card.className = 'voz-card' + (v.nome === vozAtual ? ' sel' : ''); card.dataset.nome = v.nome;
+    const play = document.createElement('button'); play.className = 'play'; play.textContent = '▶'; play.disabled = !urlAmostra(v);
+    play.title = urlAmostra(v) ? 'Ouvir amostra' : 'Sem amostra ainda';
+    play.addEventListener('click', () => tocarAmostra(v, play));
+    const info = document.createElement('div'); info.className = 'info';
+    info.innerHTML = '<div class="nm">' + v.nome + '</div><div class="ds">' + ptDesc(v) + (v.tom ? ' · ' + ptTom(v) : '') + '</div>';
+    const usar = document.createElement('button'); usar.className = 'b3 usar'; usar.textContent = v.nome === vozAtual ? 'Em uso' : 'Usar';
+    usar.addEventListener('click', () => selecionarVoz(v.nome));
+    card.append(play, info, usar);
+    grid.appendChild(card);
+  }
+}
+$('vozesFiltro').addEventListener('input', renderVozesGrid);
+
+/* ----------------------------- estilo ----------------------------- */
+const ESTILOS = [['Sussurro','Whisper'], ['Amigável','Friendly'], ['Narração','Narration'], ['Propaganda','Promote'], ['Podcast','Podcast']];
+function montarEstilos() {
+  const box = $('estiloChips'); box.innerHTML = '';
+  for (const [pt, en] of ESTILOS) {
+    const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.innerHTML = pt + ' <small>' + en + '</small>'; b.dataset.en = en;
+    b.addEventListener('click', () => { $('estilo').value = en; marcarEstilo(); });
+    box.appendChild(b);
+  }
+  marcarEstilo();
+}
+function marcarEstilo() {
+  const at = $('estilo').value.trim().toLowerCase();
+  document.querySelectorAll('#estiloChips .chip').forEach((c) => c.classList.toggle('sel', c.dataset.en.toLowerCase() === at));
+}
+$('estilo').addEventListener('input', marcarEstilo);
+
+/* ----------------------------- expressoes ----------------------------- */
+const TAGS = [
+  { grupo: 'Risadas e alegria', itens: [['cheer','viva!'],['chuckle','risadinha'],['chuckles','risadinhas'],['giggle','risinho'],['laugh','risada'],['laughter','gargalhada'],['cackle','gargalhada alta'],['snicker','riso contido'],['snort','bufado']] },
+  { grupo: 'Suspiros e respiração', itens: [['breath','respiração'],['heavy breath','respiração pesada'],['exhales','expiração'],['gasp','suspiro de surpresa'],['pant','ofegante'],['sigh','suspiro'],['sighs','suspiros'],['yawn','bocejo']] },
+  { grupo: 'Frustração e dor', itens: [['argh','argh!'],['cry','choro'],['groan','gemido'],['growl','rosnado'],['grr','grr'],['grunt','grunhido'],['moan','lamento'],['pff','pff'],['phew','ufa!'],['scream','grito'],['shriek','grito agudo'],['shout','berro'],['sob','soluço'],['whimper','choramingo'],['tsk','tsc (desaprovação)']] },
+  { grupo: 'Outros sons', itens: [['cough','tosse'],['sneeze','espirro'],['throat-clearing','limpar a garganta'],['hiss','sibilo']] },
+  { grupo: 'Pausas e voz', itens: [['short pause','pausa curta'],['long pause','pausa longa'],['whispering','sussurrando'],['whispers','sussurros']] }
+];
+function montarExpr() {
+  const box = $('exprLista'); box.innerHTML = '';
+  for (const g of TAGS) {
+    const div = document.createElement('div'); div.className = 'tag-grupo';
+    div.innerHTML = '<div class="tg-tit">' + g.grupo + '</div>';
+    const chips = document.createElement('div'); chips.className = 'chips';
+    for (const [tag, pt] of g.itens) {
+      const b = document.createElement('button'); b.className = 'chip'; b.type = 'button'; b.title = '<' + tag + '>'; b.innerHTML = pt + ' <small>&lt;' + tag + '&gt;</small>';
+      b.addEventListener('click', () => inserirTag(tag));
+      chips.appendChild(b);
+    }
+    div.appendChild(chips); box.appendChild(div);
+  }
+}
+function inserirTag(tag) {
+  const ta = $('texto'); const ini = ta.selectionStart ?? ta.value.length, fim = ta.selectionEnd ?? ini;
+  const antes = ta.value.slice(0, ini), depois = ta.value.slice(fim);
+  const espA = (antes && !/\s$/.test(antes)) ? ' ' : '';
+  const espD = depois.startsWith(' ') || depois.startsWith('\n') ? '' : ' ';
+  const ins = espA + '<' + tag + '>' + espD;
+  ta.value = antes + ins + depois;
+  const pos = (antes + ins).length;
+  ta.focus(); ta.setSelectionRange(pos, pos);
+  atualizarContador();
+}
+$('btnExpr').addEventListener('click', () => $('exprWrap').classList.toggle('oculto'));
+$('btnLimparTags').addEventListener('click', () => {
+  const ta = $('texto');
+  ta.value = ta.value.replace(/\s*<[A-Za-z][A-Za-z -]*>\s*/g, ' ').replace(/ {2,}/g, ' ').replace(/\s+([.,!?;:])/g, '$1').trim();
+  atualizarContador();
+});
+
+/* ----------------------------- roteiro / contador ----------------------------- */
+function textoAtual() { return $('texto').value; }
+let jobAtivo = false;
+function atualizarContador() {
+  const t = textoAtual();
+  $('cont').textContent = t.length.toLocaleString('pt-BR');
+  const max = parseInt($('chars').value, 10) || 1500;
+  $('contPartes').textContent = t.trim() ? '≈ ' + Math.max(1, Math.ceil(t.length / max)) + ' parte(s)' : '0 partes';
+  $('gerar').disabled = jobAtivo || !t.trim() || !String(vozAtual || '').trim();
+}
+$('texto').addEventListener('input', atualizarContador);
+$('chars').addEventListener('input', atualizarContador);
+$('arquivo').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  $('texto').value = await f.text();
+  if ($('nome').value === 'narracao') $('nome').value = f.name.replace(/\.[^.]+$/, '');
+  atualizarContador();
+});
+
+/* ----------------------------- gerar / estado ----------------------------- */
+for (const k of ['chars','nome']) {
+  const v = localStorage.getItem('narr_' + k);
+  if (v) $(k).value = v;
+  $(k).addEventListener('change', () => localStorage.setItem('narr_' + k, $(k).value));
+}
+function fmtDur(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + 'm ' + String(s % 60).padStart(2, '0') + 's'; }
+function render(e) {
+  jobAtivo = !!e.ativo;
+  const fase = e.fase || 'parado';
+  const nomes = { parado:'Parado', preparando:'Preparando…', gerando:'Gerando', juntando:'Juntando as partes…', pronto:'Pronto', erro:'Erro', cancelado:'Parado por você' };
+  let txt = nomes[fase] || fase;
+  if (fase === 'gerando' && e.total) txt = 'Parte ' + e.parte + ' de ' + e.total + ' — gerando' + (e.gerando ? ' (' + e.gerando + 's)' : '…');
+  $('fase').textContent = txt;
+  $('fase').className = 'fase ' + fase;
+  $('barra').style.width = (e.total ? Math.min(100, ((Math.max(0, e.parte - 1) + (fase === 'gerando' ? 0.35 : fase === 'pronto' ? 1 : 0)) / e.total) * 100) : 0) + '%';
+  $('tempo').textContent = (fase === 'pronto' && e.dur) ? ('Áudio final: ' + fmtDur(e.dur)) : '';
+  $('msg').textContent = e.erro || '';
+  $('parar').disabled = !e.ativo;
+  $('log').textContent = (e.log || []).join('\n');
+  const lg = $('log'); lg.scrollTop = lg.scrollHeight;
+  const temRes = fase === 'pronto' && e.wav;
+  $('res').style.display = temRes ? 'flex' : 'none';
+  if (temRes) {
+    $('btnSalvarMp3').style.display = e.mp3 ? '' : 'none';
+  } else {
+    $('salvoMsg').textContent = '';
+  }
+  atualizarContador();
+}
+async function post(rota, corpo) {
+  const r = await fetch(rota, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo || {}) });
+  return r.json().catch(() => ({ ok: false, erro: 'Resposta inválida do servidor.' }));
+}
+$('gerar').addEventListener('click', async () => {
+  $('msg').textContent = '';
+  const r = await post('/api/gerar', { texto: textoAtual(), voz: String(vozAtual || '').trim(), estilo: $('estilo').value.trim(), chars: parseInt($('chars').value, 10) || 1500, nome: $('nome').value.trim() || 'narracao' });
+  if (!r.ok) $('msg').textContent = r.erro || 'Não consegui começar.';
+});
+$('parar').addEventListener('click', async () => { await post('/api/parar'); });
+$('btnSalvarWav').addEventListener('click', async () => {
+  $('salvoMsg').textContent = 'Salvando…';
+  const r = await post('/api/salvar', { tipo: 'wav' });
+  $('salvoMsg').textContent = r.ok ? ('Salvo em: ' + r.caminho) : (r.erro || 'Não consegui salvar.');
+});
+$('btnSalvarMp3').addEventListener('click', async () => {
+  $('salvoMsg').textContent = 'Salvando…';
+  const r = await post('/api/salvar', { tipo: 'mp3' });
+  $('salvoMsg').textContent = r.ok ? ('Salvo em: ' + r.caminho) : (r.erro || 'Não consegui salvar.');
+});
+$('abrirPasta').addEventListener('click', async () => { const r = await post('/api/abrir', { tipo: 'wav' }); if (!r.ok) $('msg').textContent = r.erro || ''; });
+$('btnAbrirSaida').addEventListener('click', async () => { const r = await post('/api/abrir'); $('configMsg').textContent = r.ok ? '' : (r.erro || ''); });
+$('btnSair').addEventListener('click', async () => { await post('/api/sair'); $('configMsg').textContent = 'Painel encerrado. Pode fechar esta aba.'; });
+
+/* ----------------------------- contas Google ----------------------------- */
+function fmtRestante(seg) { const s = Math.max(0, Math.round(seg)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return (h ? h + 'h ' : '') + m + 'min'; }
+function hhmmDe(ms) { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+
+function renderContas(lst) {
+  const box = $('contasLista'); box.innerHTML = '';
+  const cs = (lst && lst.contas) || [];
+  if (!cs.length) { box.innerHTML = '<div class="hint">Nenhuma conta salva ainda. Clique em "+ Adicionar conta Google".</div>'; return; }
+  for (const c of cs) {
+    const div = document.createElement('div'); div.className = 'conta-item';
+    const em = document.createElement('div'); em.className = 'em'; em.textContent = c.email;
+    div.appendChild(em);
+    if (c.atual) { const b = document.createElement('span'); b.className = 'badge'; b.textContent = 'em uso'; div.appendChild(b); }
+    const st = document.createElement('span'); st.className = 'st ' + (c.estado === 'limite' ? 'limite' : 'livre');
+    st.textContent = c.estado === 'limite'
+      ? '⏳ no limite diário — libera às ' + hhmmDe(c.limiteAte) + ' (faltam ' + fmtRestante(c.restanteSeg) + ')'
+      : '✓ disponível';
+    if (c.mensagem) st.title = c.mensagem;
+    div.appendChild(st);
+    const esp = document.createElement('span'); esp.style.flex = '1'; div.appendChild(esp);
+    if (!c.atual) {
+      const usar = document.createElement('button'); usar.className = 'mini-btn'; usar.textContent = 'Usar esta conta';
+      usar.addEventListener('click', async () => {
+        $('contasMsg').textContent = 'Trocando para ' + c.email + ' no Chrome…';
+        const r = await post('/api/contas/ativar', { email: c.email });
+        $('contasMsg').textContent = r.ok ? 'Agora usando ' + r.email + '.' : 'Não trocou: ' + (r.erro || '');
+        carregarContas();
+      });
+      div.appendChild(usar);
+    }
+    const rm = document.createElement('button'); rm.className = 'mini-btn'; rm.textContent = 'Remover da lista';
+    rm.title = 'Esquece esta conta na lista do Narrador (não desconecta do Google)';
+    rm.addEventListener('click', async () => {
+      if (!confirm('Remover ' + c.email + ' da lista de contas do Narrador? (não desconecta do Google)')) return;
+      await post('/api/contas/remover', { email: c.email }); carregarContas();
+    });
+    div.appendChild(rm);
+    box.appendChild(div);
+  }
+}
+
+async function carregarContas() {
+  try {
+    const [c, lst] = await Promise.all([
+      fetch('/api/conta', { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+      fetch('/api/contas', { cache: 'no-store' }).then((r) => r.json()).catch(() => null),
+    ]);
+    if (c) {
+      const dot = $('contaDot'), tit = $('contaTit'), sub = $('contaSub');
+      if (c.conectado) {
+        dot.className = 'dot ok'; tit.textContent = 'Usando agora: ' + c.email;
+        sub.textContent = 'É a conta que o AI Studio usa nas gerações. Para trocar manualmente, use "Usar esta conta" na lista.';
+      } else if (c.logando) {
+        dot.className = 'dot av'; tit.textContent = 'Faça login na janela do Chrome que abriu';
+        sub.textContent = 'Entre com a conta na janela do Chrome. Na primeira vez o AI Studio mostra os termos de uso: aceite e siga até abrir a tela principal de gerar vozes ("Text to speech"). Parado nela, a conta entra sozinha na lista.';
+      } else if (!c.chrome) {
+        dot.className = 'dot er'; tit.textContent = 'Chrome da ferramenta não está aberto';
+        sub.textContent = 'Clique em "+ Adicionar conta Google" para abrir o Chrome e conectar uma conta.';
+      } else {
+        dot.className = 'dot av'; tit.textContent = 'Termine na janela do Chrome: aceite os termos até chegar na tela principal';
+        sub.textContent = 'Se o AI Studio mostrar os termos de uso (primeira vez da conta), aceite e continue até abrir a tela de gerar vozes ("Text to speech", cards "Create new dialog"). Parado nessa tela, a conta entra sozinha na lista.';
+      }
+    }
+    if (lst && lst.ok) renderContas(lst);
+  } catch { $('contaTit').textContent = 'Sem conexão com o servidor do painel'; $('contaDot').className = 'dot er'; }
+}
+
+$('btnAdicionarConta').addEventListener('click', async () => {
+  $('contasMsg').textContent = 'Abrindo o Chrome na tela do Google — faça login com a outra conta na janela que abrir…';
+  const r = await post('/api/contas/adicionar');
+  $('contasMsg').textContent = r.ok
+    ? 'Na janela do Chrome: faça login, aceite os termos (se aparecer) e pare na tela principal de gerar vozes. A conta entra sozinha na lista.'
+    : 'Não consegui abrir: ' + (r.erro || '');
+  setTimeout(carregarContas, 1500);
+});
+
+function loopConta() { if ($('tab-conexoes').classList.contains('ativa')) carregarContas(); }
+
+/* ----------------------------- prompt para IA ----------------------------- */
+function montarPrompt() {
+  if (!VOZES.length) { setTimeout(montarPrompt, 500); return; }
+  const raiz = ($('infoRaiz').textContent || '').trim();
+  const vozesTxt = VOZES.map((v) => '  ' + v.nome + ' — ' + ptDesc(v) + (v.tom ? ' · ' + ptTom(v) : '') + (urlAmostra(v) ? '' : ' (sem amostra)')).join('\n');
+  const tagsTxt = TAGS.map((g) => '  ' + g.grupo + ': ' + g.itens.map(([t]) => '<' + t + '>').join(' ')).join('\n');
+  const p = [
+    'Você é meu assistente de narração. Neste computador está o programa "Narrador — Google AI Studio TTS" (pasta: ' + raiz + ').',
+    'Ele transforma um roteiro em áudio falado usando as vozes do Gemini TTS no Google AI Studio, sem você precisar abrir nada.',
+    '',
+    'Para gerar uma narração, rode no terminal (funciona de qualquer pasta):',
+    '',
+    '  node "' + raiz + '\\gerar.mjs" --texto "<caminho do .txt>" --voz "<Nome da voz>" --nome "<nome_do_arquivo>"',
+    '',
+    'Parâmetros:',
+    '  --texto   caminho do arquivo .txt com o roteiro (ou o próprio texto entre aspas). Obrigatório.',
+    '  --voz     nome de uma das vozes listadas abaixo. Obrigatório.',
+    '  --estilo  opcional, em INGLÊS: Narration, Whisper, Friendly, Promote, Podcast (ou descrição livre em inglês).',
+    '  --chars   opcional: letras por parte (padrão 1500; máximo 4000). Textos longos viram várias partes automaticamente.',
+    '  --nome    opcional: nome do arquivo final, sem extensão (padrão: nome do .txt).',
+    '  --saida   opcional: pasta onde salvar (padrão: ' + raiz + '\\saida\\<data>_<nome>).',
+    '',
+    'O comando gera parte por parte (abre um diálogo novo no AI Studio, escolhe a voz e o estilo, escreve o texto e clica em Run), junta tudo num WAV e gera um MP3, e no fim imprime uma linha começando com RESULTADO:, por exemplo:',
+    '  RESULTADO: {"ok":true,"wav":"C:\\\\...\\\\narracao.wav","mp3":"C:\\\\...\\\\narracao.mp3","dur":123.4,"partes":5}',
+    'Leia essa linha: "wav" e "mp3" são os arquivos prontos para usar; se "ok" for false, veja "erro".',
+    '',
+    'Vozes disponíveis (nome — descrição):',
+    vozesTxt,
+    '',
+    'Expressões (tags em inglês entre < >, podem ir no meio do texto para dar vida à fala; use com moderação; para narração normal muitas vezes não precisa):',
+    tagsTxt,
+    'Exemplo de uso de tag no roteiro: "Ele abriu a porta devagar... <short pause> e não acreditou no que viu. <gasp>"',
+    '',
+    'Regras:',
+    '- Não abra o Chrome, não use o painel e não altere o texto do roteiro (as tags <...> são propositais).',
+    '- Apenas rode o comando e espere terminar (pode levar de segundos a alguns minutos, dependendo do tamanho).',
+    '- Se o comando falhar, leia a mensagem de ERRO (ex.: limite diário do AI Studio) e me avise.',
+    '- No fim, me diga onde está o arquivo final (wav/mp3) e a duração.',
+  ].join('\n');
+  $('promptIA').value = p;
+}
+$('btnCopiarPrompt').addEventListener('click', async () => {
+  const ta = $('promptIA'); ta.focus(); ta.select();
+  let ok = false;
+  try { await navigator.clipboard.writeText(ta.value); ok = true; } catch { try { ok = document.execCommand('copy'); } catch {} }
+  $('copiouMsg').textContent = ok ? 'Instrução copiada! Cole na sua IA.' : 'Não consegui copiar — selecione o texto e Ctrl+C.';
+  setTimeout(() => { $('copiouMsg').textContent = ''; }, 3000);
+});
+
+/* ----------------------------- info / config ----------------------------- */
+async function carregarInfo() {
+  try {
+    const j = await (await fetch('/api/info', { cache: 'no-store' })).json();
+    if (j.ok) {
+      $('infoRaiz').textContent = j.raiz;
+      $('infoSaida').textContent = j.saida;
+      $('infoPerfil').textContent = j.perfil;
+      $('infoPortas').textContent = 'painel ' + j.porta + ' · Chrome ' + j.portaChrome;
+      if ($('infoVersao')) $('infoVersao').textContent = 'v' + (j.versao || '?');
+      if ($('infoRepo')) $('infoRepo').textContent = j.repo ? ('GitHub: ' + j.repo) : '—';
+      $('apiPorta').textContent = j.porta;
+      montarPrompt();
+    }
+  } catch { /* ok */ }
+}
+
+/* ----------------------------- procurar atualização ----------------------------- */
+let updInfo = null, updEstado = 'idle'; // idle | checking | baixando
+function fmtHora(ms) { try { return new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; } }
+function renderAtualizacao() {
+  const b = $('btnAtualizacao'); if (!b) return;
+  if (updEstado === 'checking') { b.textContent = '⟳ Procurando atualização…'; b.className = 'upd'; b.disabled = true; b.title = ''; return; }
+  if (updEstado === 'baixando' || (updInfo && updInfo.baixando)) { b.textContent = '⬇ Baixando atualização…'; b.className = 'upd nova'; b.disabled = true; return; }
+  b.disabled = false;
+  if (!updInfo) { b.textContent = '⟳ Procurar atualização'; b.className = 'upd'; return; }
+  if (updInfo.disponivel) {
+    if (updInfo.baixadoPath) {
+      b.textContent = '✔ Instalar atualização v' + updInfo.ultima;
+      b.className = 'upd instalar';
+      b.title = 'Instalador baixado em: ' + updInfo.baixadoPath + ' — clique para abrir o instalador';
+    } else {
+      b.textContent = '⬆ Nova atualização v' + updInfo.ultima;
+      b.className = 'upd nova';
+      b.title = 'Clique para baixar o instalador da versão ' + updInfo.ultima + (updInfo.pagina ? ' (' + updInfo.pagina + ')' : '');
+    }
+    return;
+  }
+  if (updInfo.ok) {
+    b.textContent = '✔ Atualizado (v' + updInfo.atual + ')';
+    b.className = 'upd ok';
+    b.title = (updInfo.ultima ? 'Última versão no GitHub: v' + updInfo.ultima : 'Nenhuma versão publicada ainda.') + ' · verificado às ' + fmtHora(updInfo.verificadoEm);
+  } else {
+    b.textContent = '⟳ Procurar atualização';
+    b.className = 'upd';
+    b.title = updInfo.erro || '';
+  }
+}
+async function carregarAtualizacao(forcar) {
+  try {
+    const r = await fetch('/api/atualizacao' + (forcar ? '?forcar=1' : ''), { cache: 'no-store' });
+    updInfo = await r.json();
+  } catch { /* sem internet? tenta depois */ }
+  renderAtualizacao();
+}
+$('btnAtualizacao').addEventListener('click', async () => {
+  if (updInfo && updInfo.disponivel) {
+    if (updInfo.baixadoPath) {
+      $('btnAtualizacao').textContent = 'Abrindo instalador…';
+      await post('/api/atualizacao/instalar');
+      return;
+    }
+    updEstado = 'baixando'; renderAtualizacao();
+    const r = await post('/api/atualizacao/baixar');
+    updEstado = 'idle';
+    if (!r.ok) alert('Não consegui baixar a atualização: ' + (r.erro || ''));
+    await carregarAtualizacao(false);
+    return;
+  }
+  updEstado = 'checking'; renderAtualizacao();
+  await carregarAtualizacao(true);
+  updEstado = 'idle'; renderAtualizacao();
+});
+setInterval(() => { if (updEstado === 'idle' && document.visibilityState === 'visible') carregarAtualizacao(false); }, 30000);
+
+/* ----------------------------- inicio ----------------------------- */
+montarEstilos();
+montarExpr();
+selecionarVoz(vozAtual);
+carregarVozes();
+carregarInfo();
+carregarAtualizacao(false);
+async function poll() {
+  try {
+    const r = await fetch('/api/estado', { cache: 'no-store' });
+    const { estado } = await r.json();
+    render(estado);
+  } catch { $('fase').textContent = 'Sem conexão com o servidor local'; }
+  setTimeout(poll, 1000);
+}
+poll();
+loopConta();
+setInterval(loopConta, 3000);
+atualizarContador();
+</script>
+</body>
+</html>

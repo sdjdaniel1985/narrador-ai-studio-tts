@@ -1,0 +1,10 @@
+{
+  "name": "aistudio-tts",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Narrador AI - Studio TTS: gera narracoes com as vozes do Gemini TTS do Google AI Studio automaticamente",
+  "dependencies": {
+    "playwright-core": "^1.56.0"
+  }
+}
